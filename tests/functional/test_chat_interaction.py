@@ -3,33 +3,23 @@
 Run against a running Odysseus instance with:
         pytest -q tests/functional/rf02.py
 
-Set ODYSSEUS_TEST_BASE_URL, ODYSSEUS_TEST_USERNAME, and
+Set ODYSSEUS_TEST_URL, ODYSSEUS_TEST_USERNAME, and
 ODYSSEUS_TEST_PASSWORD when the instance requires authentication.
 Firefox and Selenium Manager must be available on the test machine.
 """
 
 from __future__ import annotations
 
-import os
 import time
 from typing import Literal
 
 import pytest
-from dotenv import load_dotenv
-from selenium import webdriver
+from env import PASSWORD, TIMEOUT, URL, USERNAME
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
-
-load_dotenv()
-
-
-BASE_URL = os.getenv("ODYSSEUS_TEST_BASE_URL", "http://127.0.0.1:8000/")
-WAIT_SECONDS = float(os.getenv("ODYSSEUS_TEST_TIMEOUT", "900"))
-USERNAME = os.getenv("ODYSSEUS_TEST_USERNAME")
-PASSWORD = os.getenv("ODYSSEUS_TEST_PASSWORD")
-BROWSER = os.getenv("ODYSSEUS_TEST_BROWSER", "firefox")
+from utils import get_driver_builder
 
 
 def _visible_text(element) -> str:
@@ -37,22 +27,13 @@ def _visible_text(element) -> str:
     return (bodies[0] if bodies else element).text.strip()
 
 
-def get_driver_builder():
-    lookup = {
-        "firefox": webdriver.Firefox,
-        "chrome": webdriver.Chrome,
-        "safari": webdriver.Safari,
-    }
-    return lookup.get(BROWSER, webdriver.Firefox)
-
-
 @pytest.fixture
 def setup():
     with get_driver_builder()() as driver:
         driver.set_window_size(1440, 1000)
-        wait = WebDriverWait(driver, WAIT_SECONDS)
+        wait = WebDriverWait(driver, TIMEOUT)
 
-        driver.get(BASE_URL)
+        driver.get(URL)
         page_state = wait.until(
             lambda browser: (
                 "chat"

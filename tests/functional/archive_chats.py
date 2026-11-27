@@ -1,27 +1,19 @@
-import os
 import time
 
-from pathlib import Path
-from dotenv import load_dotenv
-from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import StaleElementReferenceException
 
 from login import login
+from utils import get_driver_builder
 
-load_dotenv(Path(__file__).resolve().parent / ".env")
-
-URL = os.environ["ODYSSEUS_TEST_BASE_URL"]
-TIMEOUT = int(os.environ["ODYSSEUS_TEST_TIMEOUT"])
-USERNAME = os.environ["ODYSSEUS_TEST_USERNAME"]
-PASSWORD = os.environ["ODYSSEUS_TEST_PASSWORD"]
+from env import URL, TIMEOUT, USERNAME, PASSWORD
 
 LIMIT = 10
 INTERVAL = 2
 
-driver = webdriver.Firefox()
+driver = get_driver_builder()()
 driver.maximize_window()
 driver.get(URL)
 
