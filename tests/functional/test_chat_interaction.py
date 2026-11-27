@@ -29,6 +29,7 @@ BASE_URL = os.getenv("ODYSSEUS_TEST_BASE_URL", "http://127.0.0.1:8000/")
 WAIT_SECONDS = float(os.getenv("ODYSSEUS_TEST_TIMEOUT", "900"))
 USERNAME = os.getenv("ODYSSEUS_TEST_USERNAME")
 PASSWORD = os.getenv("ODYSSEUS_TEST_PASSWORD")
+BROWSER = os.getenv("ODYSSEUS_TEST_BROWSER", "firefox")
 
 
 def _visible_text(element) -> str:
@@ -36,9 +37,18 @@ def _visible_text(element) -> str:
     return (bodies[0] if bodies else element).text.strip()
 
 
+def get_driver_builder():
+    lookup = {
+        "firefox": webdriver.Firefox,
+        "chrome": webdriver.Chrome,
+        "safari": webdriver.Safari,
+    }
+    return lookup.get(BROWSER, webdriver.Firefox)
+
+
 @pytest.fixture
 def setup():
-    with webdriver.Firefox() as driver:
+    with get_driver_builder()() as driver:
         driver.set_window_size(1440, 1000)
         wait = WebDriverWait(driver, WAIT_SECONDS)
 
@@ -117,9 +127,9 @@ def _send_and_wait_for_reply(driver, wait, text: str):
 
 @pytest.mark.serial
 @pytest.mark.slow
-def test_send_and_receive_message(odysseus):
+def test_send_and_receive_message(setup):
     """CT02-01: an authenticated user sends a prompt and receives a reply."""
-    driver, wait = odysseus
+    driver, wait = setup
 
     reply = _send_and_wait_for_reply(driver, wait, "Olá, como está o tempo hoje?")
 
@@ -127,9 +137,9 @@ def test_send_and_receive_message(odysseus):
 
 
 @pytest.mark.serial
-def test_empty_message_is_not_sent(odysseus):
+def test_empty_message_is_not_sent(setup):
     """CT02-02: submitting an empty composer must not create chat messages."""
-    driver, _ = odysseus
+    driver, _ = setup
     user_count = len(_chat_messages(driver, "user"))
     assistant_count = len(_chat_messages(driver, "ai"))
 
@@ -142,9 +152,9 @@ def test_empty_message_is_not_sent(odysseus):
 
 @pytest.mark.serial
 @pytest.mark.slow
-def test_consecutive_messages_are_processed_in_order(odysseus):
+def test_consecutive_messages_are_processed_in_order(setup):
     """CT02-03: each prompt receives its own reply in chronological order."""
-    driver, wait = odysseus
+    driver, wait = setup
 
     first_reply = _send_and_wait_for_reply(driver, wait, "Bom dia")
     second_reply = _send_and_wait_for_reply(driver, wait, "Como está?")
